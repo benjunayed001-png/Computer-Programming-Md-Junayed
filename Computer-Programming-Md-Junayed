@@ -1,0 +1,326 @@
+import java.util.Scanner;
+import java.util.ArrayList;
+
+/**
+ * Restaurant Ordering System
+ * BIT1053 Computer Programming - Assignment 2
+ * Group Project - Restaurant Ordering System
+ * This program allows customers to view menu, place orders, and generate receipts
+ */
+
+// MenuItem class to represent each food item
+class MenuItem {
+    private String name;
+    private double price;
+    private String category;
+    
+    // Constructor
+    public MenuItem(String name, double price, String category) {
+        this.name = name;
+        this.price = price;
+        this.category = category;
+    }
+    
+    // Getter methods
+    public String getName() {
+        return name;
+    }
+    
+    public double getPrice() {
+        return price;
+    }
+    
+    public String getCategory() {
+        return category;
+    }
+}
+
+// OrderItem class to track ordered items and quantities
+class OrderItem {
+    private MenuItem item;
+    private int quantity;
+    
+    // Constructor
+    public OrderItem(MenuItem item, int quantity) {
+        this.item = item;
+        this.quantity = quantity;
+    }
+    
+    // Getter methods
+    public MenuItem getItem() {
+        return item;
+    }
+    
+    public int getQuantity() {
+        return quantity;
+    }
+    
+    // Calculate total for this order item
+    public double getTotal() {
+        return item.getPrice() * quantity;
+    }
+}
+
+public class RestaurantOrderingSystem {
+    // Class variables
+    private static ArrayList<MenuItem> menu = new ArrayList<>();
+    private static ArrayList<OrderItem> currentOrder = new ArrayList<>();
+    private static Scanner scanner = new Scanner(System.in);
+    
+    // Main method - program entry point
+    public static void main(String[] args) {
+        initializeMenu();
+        displayWelcomeMessage();
+        
+        boolean continueRunning = true;
+        
+        // Main program loop
+        while (continueRunning) {
+            displayMainMenu();
+            int choice = getValidIntegerInput("Enter your choice: ", 1, 4);
+            
+            // Process user choice using switch statement
+            switch (choice) {
+                case 1:
+                    displayMenu();
+                    break;
+                case 2:
+                    placeOrder();
+                    break;
+                case 3:
+                    generateReceipt();
+                    break;
+                case 4:
+                    continueRunning = false;
+                    System.out.println("\nThank you for using our Restaurant Ordering System!");
+                    System.out.println("Have a great day!");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Please try again.");
+            }
+        }
+        
+        scanner.close();
+    }
+    
+    // Initialize menu items
+    public static void initializeMenu() {
+        // Appetizers
+        menu.add(new MenuItem("Garlic Bread", 8.50, "Appetizer"));
+        menu.add(new MenuItem("Mozzarella Sticks", 12.00, "Appetizer"));
+        menu.add(new MenuItem("Chicken Wings", 15.50, "Appetizer"));
+        
+        // Main Courses
+        menu.add(new MenuItem("Spaghetti Carbonara", 18.00, "Main Course"));
+        menu.add(new MenuItem("Grilled Salmon", 25.50, "Main Course"));
+        menu.add(new MenuItem("Chicken Parmesan", 20.00, "Main Course"));
+        menu.add(new MenuItem("Beef Burger", 16.50, "Main Course"));
+        menu.add(new MenuItem("Vegetable Pizza", 22.00, "Main Course"));
+        
+        // Desserts
+        menu.add(new MenuItem("Chocolate Cake", 9.00, "Dessert"));
+        menu.add(new MenuItem("Ice Cream", 6.50, "Dessert"));
+        menu.add(new MenuItem("Cheesecake", 10.00, "Dessert"));
+        
+        // Beverages
+        menu.add(new MenuItem("Coca Cola", 4.00, "Beverage"));
+        menu.add(new MenuItem("Orange Juice", 5.00, "Beverage"));
+        menu.add(new MenuItem("Coffee", 6.00, "Beverage"));
+        menu.add(new MenuItem("Mineral Water", 3.00, "Beverage"));
+    }
+    
+    // Display welcome message
+    public static void displayWelcomeMessage() {
+        System.out.println("============================================");
+        System.out.println("    WELCOME TO RESTAURANT ORDERING SYSTEM");
+        System.out.println("============================================");
+        System.out.println();
+    }
+    
+    // Display main menu options
+    public static void displayMainMenu() {
+        System.out.println("\n===== MAIN MENU =====");
+        System.out.println("1. View Menu");
+        System.out.println("2. Place Order");
+        System.out.println("3. Generate Receipt");
+        System.out.println("4. Exit");
+        System.out.println("=====================");
+    }
+    
+    // Display all menu items categorized
+    public static void displayMenu() {
+        System.out.println("\n===== RESTAURANT MENU =====");
+        
+        String currentCategory = "";
+        int itemNumber = 1;
+        
+        // Loop through all menu items
+        for (MenuItem item : menu) {
+            if (!item.getCategory().equals(currentCategory)) {
+                currentCategory = item.getCategory();
+                System.out.println("\n--- " + currentCategory + " ---");
+            }
+            System.out.printf("%2d. %-25s RM%.2f\n", itemNumber, item.getName(), item.getPrice());
+            itemNumber++;
+        }
+        System.out.println("============================");
+    }
+    
+    // Handle order placement process
+    public static void placeOrder() {
+        if (menu.isEmpty()) {
+            System.out.println("Menu is not available. Please try again later.");
+            return;
+        }
+        
+        boolean continueOrdering = true;
+        
+        // Ordering loop
+        while (continueOrdering) {
+            displayMenu();
+            int itemChoice = getValidIntegerInput("Select item number to order (0 to finish): ", 0, menu.size());
+            
+            if (itemChoice == 0) {
+                continueOrdering = false;
+            } else {
+                MenuItem selectedItem = menu.get(itemChoice - 1);
+                int quantity = getValidIntegerInput("Enter quantity for " + selectedItem.getName() + ": ", 1, 10);
+                
+                // Check if item already in order
+                OrderItem existingOrder = findOrderItem(selectedItem);
+                if (existingOrder != null) {
+                    // Update quantity if item already ordered
+                    currentOrder.remove(existingOrder);
+                    quantity += existingOrder.getQuantity();
+                }
+                
+                currentOrder.add(new OrderItem(selectedItem, quantity));
+                System.out.println("Added " + quantity + " x " + selectedItem.getName() + " to your order.");
+            }
+        }
+        
+        if (!currentOrder.isEmpty()) {
+            System.out.println("\nOrder placed successfully!");
+            displayOrderSummary();
+        }
+    }
+    
+    // Find if item already exists in current order
+    public static OrderItem findOrderItem(MenuItem item) {
+        for (OrderItem orderItem : currentOrder) {
+            if (orderItem.getItem().getName().equals(item.getName())) {
+                return orderItem;
+            }
+        }
+        return null;
+    }
+    
+    // Display current order summary
+    public static void displayOrderSummary() {
+        if (currentOrder.isEmpty()) {
+            System.out.println("No items in current order.");
+            return;
+        }
+        
+        System.out.println("\n===== CURRENT ORDER =====");
+        double subtotal = 0;
+        
+        for (OrderItem orderItem : currentOrder) {
+            double itemTotal = orderItem.getTotal();
+            System.out.printf("%-25s %2d x RM%6.2f = RM%6.2f\n", 
+                orderItem.getItem().getName(), 
+                orderItem.getQuantity(), 
+                orderItem.getItem().getPrice(), 
+                itemTotal);
+            subtotal += itemTotal;
+        }
+        
+        System.out.println("---------------------------");
+        System.out.printf("Subtotal: RM%.2f\n", subtotal);
+        System.out.println("===========================");
+    }
+    
+    // Generate final receipt with calculations
+    public static void generateReceipt() {
+        if (currentOrder.isEmpty()) {
+            System.out.println("No order to generate receipt. Please place an order first.");
+            return;
+        }
+        
+        System.out.println("\n" + "=".repeat(50));
+        System.out.println("               RESTAURANT RECEIPT");
+        System.out.println("=".repeat(50));
+        
+        double subtotal = calculateSubtotal();
+        double tax = calculateTax(subtotal);
+        double serviceCharge = calculateServiceCharge(subtotal);
+        double total = subtotal + tax + serviceCharge;
+        
+        // Display order details
+        for (OrderItem orderItem : currentOrder) {
+            double itemTotal = orderItem.getTotal();
+            System.out.printf("%-25s %2d x RM%6.2f = RM%6.2f\n", 
+                orderItem.getItem().getName(), 
+                orderItem.getQuantity(), 
+                orderItem.getItem().getPrice(), 
+                itemTotal);
+        }
+        
+        // Display calculations
+        System.out.println("-".repeat(50));
+        System.out.printf("%-35s RM%10.2f\n", "Subtotal:", subtotal);
+        System.out.printf("%-35s RM%10.2f\n", "Service Charge (10%):", serviceCharge);
+        System.out.printf("%-35s RM%10.2f\n", "Tax (6%):", tax);
+        System.out.println("-".repeat(50));
+        System.out.printf("%-35s RM%10.2f\n", "TOTAL:", total);
+        System.out.println("=".repeat(50));
+        System.out.println("Thank you for your order!");
+        System.out.println("=".repeat(50));
+        
+        // Clear current order after generating receipt
+        currentOrder.clear();
+    }
+    
+    // Calculate subtotal
+    public static double calculateSubtotal() {
+        double subtotal = 0;
+        for (OrderItem orderItem : currentOrder) {
+            subtotal += orderItem.getTotal();
+        }
+        return subtotal;
+    }
+    
+    // Calculate tax (6%)
+    public static double calculateTax(double subtotal) {
+        return subtotal * 0.06;
+    }
+    
+    // Calculate service charge (10%)
+    public static double calculateServiceCharge(double subtotal) {
+        return subtotal * 0.10;
+    }
+    
+    // Input validation for integers
+    public static int getValidIntegerInput(String prompt, int min, int max) {
+        int input = -1;
+        boolean validInput = false;
+        
+        // Input validation loop
+        while (!validInput) {
+            System.out.print(prompt);
+            if (scanner.hasNextInt()) {
+                input = scanner.nextInt();
+                if (input >= min && input <= max) {
+                    validInput = true;
+                } else {
+                    System.out.println("Please enter a number between " + min + " and " + max + ".");
+                }
+            } else {
+                System.out.println("Invalid input. Please enter a valid number.");
+                scanner.next(); // Clear invalid input
+            }
+        }
+        scanner.nextLine(); // Clear buffer
+        return input;
+    }
+}
